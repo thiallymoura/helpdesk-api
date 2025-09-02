@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  technician
+  customer
+}
+
+enum TicketStatus {
+  Open
+  InProgress 
+  Closed
+}
+
+enum ServiceCategory {
+  hardware
+  software
+  support
+  backup
+  others
+}
+
+model User {
+  id              String   @id @default(uuid())
+  name            String
+  email           String   @unique
+  password        String
+
+  role            UserRole @default(customer)
+
+  avatarUrl       String?  @map("avatar_url")
+  
+  availability    String[] 
+
+  ticketsCreated   Ticket[] @relation("CustomerTickets")
+  ticketsAssigned  Ticket[] @relation("TechnicianTickets")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Service {
+  id          String  @id @default(uuid())
+  title       String
+  price       Float
+  active      Boolean @default(true)
+  deletedAt   DateTime?
+ 
+  ticketServices TicketService[]
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime? @updatedAt @map("updated_at")
+
+  @@map("services")
+}
+
+model Ticket {
+  id          String  @id @default(uuid())
+  title       String
+  description String
+  category    ServiceCategory
+  customerId  String  @map("cliente_id")
+  technicianId String @map("tecnico_id")
+  
+  status      TicketStatus @default(Open)
+
+  customer    User @relation("CustomerTickets", fields: [customerId], references: [id], onDelete: Cascade)
+  technician  User @relation("TechnicianTickets", fields: [technicianId], references: [id])
+
+  services    TicketService[]
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime? @updatedAt @map("updated_at")
+
+  @@map("tickets")
+}
+
+model TicketService {
+  id         String  @id @default(uuid())
+  ticketId   String  @map("chamado_id")
+  serviceId  String  @map("servico_id")
+  price      Float
+
+  ticket     Ticket  @relation(fields: [ticketId], references: [id])
+  service    Service @relation(fields: [serviceId], references: [id])
+
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_services")
+}
